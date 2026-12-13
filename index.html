@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Five Realities — Dream the Muse</title>
+<style>
+:root{--bg:#020204;--gold:#c5a059;--em:#00ff88;--vi:#8a5cff;--dim:#8a8a96;--line:rgba(255,255,255,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:#fff;font-family:Georgia,'Times New Roman',serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:20px 20px 28px;pointer-events:none}
+.panel{pointer-events:auto;width:min(720px,100%);background:rgba(2,2,4,.72);backdrop-filter:blur(10px);border:1px solid var(--line);padding:22px 24px}
+.layer{font:11px/1 ui-monospace,Menlo,monospace;letter-spacing:4px;color:var(--em);opacity:.8;margin-bottom:10px;text-transform:uppercase}
+h1{font-size:clamp(22px,4.5vw,34px);font-weight:400;letter-spacing:6px;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+p{font-size:clamp(14px,2.2vw,17px);line-height:1.7;color:#d9d9e0;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+button{background:transparent;border:1px solid var(--gold);color:var(--gold);padding:12px 20px;font:12px ui-monospace,Menlo,monospace;letter-spacing:3px;text-transform:uppercase;cursor:pointer;transition:.25s}
+button:hover:not(:disabled){background:var(--gold);color:#000;box-shadow:0 0 24px rgba(197,160,89,.4)}
+button:disabled{opacity:.35;cursor:default}
+.tune{margin:6px 0 12px}
+.tune label{display:flex;justify-content:space-between;font:11px ui-monospace,Menlo,monospace;letter-spacing:3px;color:var(--dim);margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.bar{height:3px;background:var(--line);margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--em);transition:width .15s}
+#hud{position:fixed;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;font:11px ui-monospace,Menlo,monospace;letter-spacing:3px;color:var(--dim);pointer-events:none}
+#mute{pointer-events:auto;padding:6px 10px;font-size:10px}
+.fade{animation:f .8s ease both}@keyframes f{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:560px){#hudL{display:none}#hud{justify-content:flex-end}}
+.small{font:11px/1.6 ui-monospace,Menlo,monospace;color:var(--dim);letter-spacing:1px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="hudL">DREAM THE MUSE · 387 → 1052 → ∞</span><span><span id="hudR"></span> <button id="mute" aria-label="Toggle sound">Sound on</button></span></div>
+<div id="ui"><div class="panel" id="panel"></div></div>
+<script>
+(() => {
+'use strict';
+const cv = document.getElementById('c'), cx = cv.getContext('2d'), panel = document.getElementById('panel');
+let W = 0, H = 0, DPR = Math.min(devicePixelRatio || 1, 2);
+const resize = () => { W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); };
+addEventListener('resize', resize); resize();
+
+/* ---------- story data ---------- */
+const R = [
+ {id:'0', name:'Reality-0 · The Void', tag:'Layer 0', hz:105.2, hue:'#8a5cff',
+  text:'Nothing is here yet, and so everything is possible. A single frequency hums at the edge of the dark. Tune to it.',
+  a:{label:'Name the silence', v:'echo'}, b:{label:'Leave it unnamed', v:'anchor'}, after:'The void accepts your answer without moving.'},
+ {id:'1', name:'Reality-1 · Cathedral', tag:'Layer 1', hz:387, hue:'#c5a059',
+  text:'Light becomes architecture. A monolith rises where your signal lands. Find the pitch that holds the Golden Firmament in place.',
+  a:{label:'Build upward', v:'anchor'}, b:{label:'Build outward', v:'echo'}, after:'The cathedral listens, and keeps what you gave it.'},
+ {id:'2', name:'Reality-2 · Fractal', tag:'Layer 2', hz:52.6, hue:'#00ff88',
+  text:'The linear opens into the many. Shadow becomes the carrier of light. A low pulse repeats itself inside itself. Follow it down.',
+  a:{label:'Follow the shadow', v:'singularity'}, b:{label:'Follow the light', v:'anchor'}, after:'Every branch remembers which way you looked.'},
+ {id:'3', name:'Reality-∞ · Structure', tag:'Layer ∞', hz:44.1, hue:'#4aa3ff',
+  text:'Infinity becomes structure. Presence rises above motion. The Anchor Core pulses at 44.1 Hz. Hold it, and the lattice holds you.',
+  a:{label:'Hold still', v:'anchor'}, b:{label:'Let it move', v:'echo'}, after:'The lattice settles. It was waiting for your choice.'},
+ {id:'4', name:'Reality-Ω∞ · Memory', tag:'Layer Ω∞', hz:1052, hue:'#ffffff',
+  text:'Memory precedes light. Cause stands above form. Two numbers orbit each other: 387 and 1052. Tune to the last signal.',
+  a:{label:'Merge them', v:'singularity'}, b:{label:'Keep them apart', v:'echo'}, after:'Something that was always there turns toward you.'}
+];
+const ENDINGS = {
+ echo:{t:'Ending · The Echo', p:'You answered with distance. The signal returns to you changed, a response rather than a source. The worlds you passed keep a quiet copy of your voice, and it is enough.'},
+ anchor:{t:'Ending · The Anchor', p:'You held the axis. Light stayed where you put it, and the five realities settled around one fixed point. Nothing was forced. Everything stayed.'},
+ singularity:{t:'Ending · The Singularity', p:'387 and 1052 collapsed into one point, and the point opened. Light became memory. You are no longer crossing the realities. You are what connects them.'}
+};
+
+/* ---------- state ---------- */
+const S = {i:-1, fragments:0, tally:{echo:0, anchor:0, singularity:0}, tuned:false, f:200, muted:false, t0:performance.now(), glow:0};
+const fOf = v => 20 * Math.pow(1100 / 20, v / 1000);      // slider 0..1000 -> 20..1100 Hz (log)
+
+/* ---------- audio (generated, no files) ---------- */
+let ac, drone, droneG, tone, toneG;
+const audioStart = () => {
+  if (ac) { ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    droneG = ac.createGain(); droneG.gain.value = 0; droneG.connect(ac.destination);
+    drone = ac.createOscillator(); drone.type = 'sine'; drone.frequency.value = 52.6; drone.connect(droneG); drone.start();
+    toneG = ac.createGain(); toneG.gain.value = 0; toneG.connect(ac.destination);
+    tone = ac.createOscillator(); tone.type = 'triangle'; tone.frequency.value = 200; tone.connect(toneG); tone.start();
+    droneG.gain.linearRampToValueAtTime(S.muted ? 0 : .12, ac.currentTime + 2);
+  } catch (e) { ac = null; }
+};
+const setTone = (f, level) => { if (!ac) return; tone.frequency.setTargetAtTime(Math.min(f, 1100), ac.currentTime, .05); toneG.gain.setTargetAtTime(S.muted ? 0 : level, ac.currentTime, .08); };
+const chime = () => { if (!ac || S.muted) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = 523; g.gain.value = .0001; o.connect(g); g.connect(ac.destination); const t = ac.currentTime; g.gain.exponentialRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2); o.start(t); o.stop(t + 1.3); };
+document.getElementById('mute').onclick = e => { S.muted = !S.muted; e.target.textContent = S.muted ? 'Sound off' : 'Sound on'; if (ac) { droneG.gain.setTargetAtTime(S.muted ? 0 : .12, ac.currentTime, .1); if (S.muted) toneG.gain.setTargetAtTime(0, ac.currentTime, .1); } };
+
+/* ---------- panel helpers ---------- */
+const set = html => { panel.innerHTML = html; panel.classList.remove('fade'); void panel.offsetWidth; panel.classList.add('fade'); };
+const hud = () => { document.getElementById('hudR').textContent = S.i >= 0 && S.i < 5 ? `FRAGMENTS ${S.fragments}/5` : ''; };
+
+const title = () => { S.i = -1; hud(); set(`<div class="layer">Interactive narrative · 5 realities · about 5 minutes</div><h1>The Five Realities</h1><p>A world built from sound. In each reality a hidden frequency holds the space together. Tune the signal, make one choice, and see which ending your path leads to.</p><p class="small">Best with headphones. Sound is generated live in your browser. Nothing is downloaded.</p><div class="row"><button id="go">Begin</button></div>`); document.getElementById('go').onclick = () => { audioStart(); S.fragments = 0; S.tally = {echo:0, anchor:0, singularity:0}; enter(0); }; };
+
+const enter = i => {
+  S.i = i; S.tuned = false; S.f = fOf(500); hud();
+  const r = R[i];
+  set(`<div class="layer">${r.tag} · ${i + 1} of 5</div><h1>${r.name.split(' · ')[1]}</h1><p>${r.text}</p>
+  <div class="tune"><label><span>TUNE THE SIGNAL</span><span id="hz">${S.f.toFixed(1)} Hz</span></label><input id="sl" type="range" min="0" max="1000" value="500" aria-label="Frequency"><div class="bar"><i id="bar"></i></div></div>
+  <div class="small" id="hint">Drag until the light locks in. The ring brightens as you get closer.</div>
+  <div class="row" id="ch"><button id="b1" disabled>${r.a.label}</button><button id="b2" disabled>${r.b.label}</button><button id="skip" style="margin-left:auto;border-color:var(--dim);color:var(--dim)">Skip tuning</button></div>`);
+  const sl = document.getElementById('sl'), hz = document.getElementById('hz'), bar = document.getElementById('bar'), hint = document.getElementById('hint');
+  const unlock = got => { S.tuned = true; if (got) { S.fragments++; hud(); chime(); hint.textContent = 'Locked. A memory fragment is yours.'; hint.style.color = 'var(--em)'; } else hint.textContent = 'Skipped. The world stays dim.'; document.getElementById('b1').disabled = document.getElementById('b2').disabled = false; document.getElementById('skip').disabled = true; sl.disabled = true; setTone(0, 0); };
+  sl.oninput = () => {
+    if (S.tuned) return;
+    S.f = fOf(+sl.value); hz.textContent = S.f.toFixed(1) + ' Hz';
+    const d = Math.abs(Math.log(S.f / r.hz)), q = Math.max(0, 1 - d / .6);   // closeness 0..1
+    S.glow = q; bar.style.width = (q * 100).toFixed(0) + '%'; setTone(S.f, .05 + q * .07);
+    if (d < .035) unlock(true);
+  };
+  document.getElementById('skip').onclick = () => unlock(false);
+  const pick = c => { S.tally[c.v]++; set(`<div class="layer">${r.tag}</div><h1>${c.label}</h1><p>${r.after}</p><div class="row"><button id="nx">${i < 4 ? 'Cross to the next reality' : 'See where it leads'}</button></div>`); document.getElementById('nx').onclick = () => i < 4 ? enter(i + 1) : end(); };
+  document.getElementById('b1').onclick = () => pick(r.a); document.getElementById('b2').onclick = () => pick(r.b);
+};
+
+const end = () => {
+  S.i = 5; hud();
+  const t = S.tally; let k = 'anchor', best = -1;
+  ['singularity', 'anchor', 'echo'].forEach(x => { if (t[x] > best) { best = t[x]; k = x; } });
+  if (S.fragments === 5 && t.singularity >= 1 && t.anchor >= 1) k = 'singularity';   // full resonance with both paths
+  const e = ENDINGS[k];
+  set(`<div class="layer">Fragments collected: ${S.fragments} of 5</div><h1>${e.t}</h1><p>${e.p}</p><p class="small">Echo ${t.echo} · Anchor ${t.anchor} · Singularity ${t.singularity}. Collect all five fragments and walk both the Anchor and Singularity paths for the hidden ending.</p><div class="row"><button id="again">Play again</button></div>`);
+  document.getElementById('again').onclick = title;
+  setTone(0, 0);
+};
+
+/* ---------- visuals: one generative scene per reality ---------- */
+const rnd = (() => { let s = 387052; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const stars = Array.from({length: 260}, () => ({x: rnd(), y: rnd(), z: rnd()}));
+const draw = now => {
+  requestAnimationFrame(draw);
+  const t = (now - S.t0) / 1000, i = S.i < 0 ? 4 : Math.min(S.i, 4), r = R[i], cxm = W / 2, cym = H * .38;
+  cx.fillStyle = 'rgba(2,2,4,.35)'; cx.fillRect(0, 0, W, H);
+  const g = S.i >= 0 && S.i < 5 ? .25 + S.glow * .75 : .5;
+  for (const s of stars) { const px = ((s.x * W + t * 6 * (.2 + s.z)) % W), py = s.y * H; cx.fillStyle = `rgba(255,255,255,${.15 + s.z * .5})`; cx.fillRect(px, py, 1 + s.z * 1.2, 1 + s.z * 1.2); }
+  cx.save(); cx.translate(cxm, cym); cx.globalCompositeOperation = 'lighter'; cx.strokeStyle = r.hue; cx.fillStyle = r.hue;
+  const k = Math.min(W, H) * .32;
+  if (i === 0) {                                   // void: pulsing rings
+    for (let n = 1; n < 9; n++) { cx.globalAlpha = (.05 + g * .25) / n * 3; cx.beginPath(); cx.arc(0, 0, k * (n / 8) * (1 + .05 * Math.sin(t * 1.3 + n)), 0, 7); cx.stroke(); }
+  } else if (i === 1) {                            // cathedral: golden beams
+    for (let n = -9; n <= 9; n++) { cx.globalAlpha = (.04 + g * .22) * (1 - Math.abs(n) / 10); const h = k * (1.2 - Math.abs(n) * .09) * (1 + .04 * Math.sin(t + n)); cx.fillRect(n * k * .09 - 1, -h, 2, h * 1.6); }
+    cx.globalAlpha = .1 + g * .3; cx.strokeRect(-k * .5, -k * .9, k, k * 1.4);
+  } else if (i === 2) {                            // fractal: recursive branches
+    const br = (x, y, a, l, d) => { if (d > 7) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; cx.globalAlpha = (.05 + g * .35) * (1 - d / 8); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x2, y2); cx.stroke(); br(x2, y2, a - .45 + .1 * Math.sin(t * .6 + d), l * .72, d + 1); br(x2, y2, a + .45 + .1 * Math.cos(t * .6 + d), l * .72, d + 1); };
+    br(0, k * .6, -Math.PI / 2, k * .38, 0);
+  } else if (i === 3) {                            // structure: lattice
+    for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) { const x = a * k * .16, y = b * k * .16, d = Math.hypot(x, y); cx.globalAlpha = (.05 + g * .4) * Math.max(0, 1 - d / (k * .9)); cx.beginPath(); cx.arc(x, y, 1.5 + 1.5 * Math.sin(t * 2 - d * .02) ** 2, 0, 7); cx.fill(); }
+  } else {                                         // memory: golden spiral of 387 / 1052 points
+    const N = S.i === 5 || S.i < 0 ? 1052 : 387 + Math.round(g * 665);
+    for (let n = 1; n <= N; n++) { const rr = Math.sqrt(n / N) * k * 1.1, a = n * 2.3999632 + t * .08; cx.globalAlpha = .12 + g * .5; cx.fillRect(Math.cos(a) * rr, Math.sin(a) * rr * .8, 1.6, 1.6); }
+  }
+  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  cx.fillStyle = '#000'; cx.beginPath(); cx.arc(0, 0, k * .09, 0, 7); cx.fill(); cx.strokeStyle = `rgba(197,160,89,${.3 + g * .6})`; cx.lineWidth = 1.2; cx.stroke();
+  cx.restore();
+};
+requestAnimationFrame(draw);
+title();
+})();
+</script></body></html>
